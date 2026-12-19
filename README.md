@@ -4,7 +4,7 @@ A local, single-operator cybersecurity simulation set in 2099. All events, IPs a
 
 ## Quick start on Windows
 
-Use Node.js 22.20 or newer. Open Launch.cmd in the extracted project directory. The launcher installs dependencies when missing, builds if needed and serves the UI and API together. If the browser loads before the server is ready, refresh it. Keep the console open. Close the server with Ctrl+C. If the optional virtual environment exists, the launcher also opens the detector in a minimized console. Close that console separately.
+Use Node.js 22.20 or newer. Open Launch.cmd in the extracted project directory. The launcher installs dependencies when missing, builds if needed and serves the UI and API together. If the browser loads before the server is ready, refresh it. Keep the console open. Close the server with Ctrl+C. If the optional virtual environment exists, the launcher also opens the detector in a minimized console. Close that console seperately.
 
 ## Manual setup
 
