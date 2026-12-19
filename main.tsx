@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import { createPagesSession } from "./pages";
 import Select from "./Select";
 import Mission from "./Mission";
 import React, { useState, useEffect, useRef } from "react";
@@ -109,7 +111,8 @@ const icons = [
   Bell,
 ];
 const time = (t: number) => new Date(t).toTimeString().slice(0, 8);
-const socket = io(location.port === "4689" ? { transports: ["polling"] } : {});
+const pagesSession = import.meta.env.MODE === "pages" ? createPagesSession() : null;
+const socket = pagesSession ? null : io(location.port === "4689" ? { transports: ["polling"] } : {});
 let audio: AudioContext;
 function beep() {
   if (!audio) return;
@@ -124,6 +127,7 @@ function beep() {
   o.stop(audio.currentTime + 0.6);
 }
 async function api(p: string, b?: any) {
+  if (pagesSession) return pagesSession.api(p, b);
   const r = await fetch(
     "/api/" + p,
     b
@@ -343,15 +347,17 @@ function App() {
       P(Math.max(0, pages.indexOf(decodeURIComponent(location.hash.slice(1)))));
       D(null);
     }
-    socket.on("telemetry:update", sync);
-    socket.on("disconnect", () => O(false));
+    const unsubscribe = pagesSession?.subscribe(sync);
+    socket?.on("telemetry:update", sync);
+    socket?.on("disconnect", () => O(false));
     window.addEventListener("hashchange", hash);
     api("state")
       .then(sync)
       .catch(() => N("Waiting for API"));
     return () => {
-      socket.off("telemetry:update");
-      socket.off("disconnect");
+      unsubscribe?.();
+      socket?.off("telemetry:update");
+      socket?.off("disconnect");
       window.removeEventListener("hashchange", hash);
       window.removeEventListener("keydown", escape);
     };
@@ -1041,7 +1047,7 @@ function App() {
         </button>
       </div>
       <p className="pad">
-        Local simulation · Uptime{" "}
+        {pagesSession ? "Browser simulation · Local progress" : "Local simulation"} · Uptime{" "}
         {Math.max(0, Math.round((Date.now() - s.start) / 1000))}s · Last sync{" "}
         {s.samples.at(-1)?.time} · Latest detector {s.cases[0].engine}
       </p>
