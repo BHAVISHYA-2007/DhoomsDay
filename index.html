@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Project Doomsday · Multiverse Defense System</title>
+  <link rel="stylesheet" href="/doom.css" />
+  <div id="startup" data-target=".18">
+    <button id="dismiss" hidden>Skip animation →</button>
+    <div class="plate" role="status">
+      <div class="tag">PROJECT</div>
+      <strong>DOOMSDAY</strong>
+      <div class="track">
+        <div id="charge"></div>
+        <div id="runner" aria-hidden="true"><canvas></canvas></div>
+      </div>
+      <footer>
+        <div id="loadStatus">Loading interface</div>
+        <output id="stage">0%</output>
+      </footer>
+      <a id="again" href="" hidden>Retry connection</a>
+    </div>
+  </div>
+  <script>
+    window.startupStage = function (n, label) {
+      if (!document.getElementById("startup")) return;
+      document.getElementById("startup").dataset.target = String(
+        [0, 0.18, 0.54, 0.82, 1][n],
+      );
+
+      document.getElementById("loadStatus").textContent = label;
+    };
+    setTimeout(function () {
+      const root = document.getElementById("startup");
+      if (root) {
+        document.getElementById("loadStatus").textContent = "Still connecting…";
+        document.getElementById("again").hidden = false;
+      }
+    }, 7000);
+  </script>
+  <script type="module" src="/runner.ts"></script>
+  <div id="root"></div>
+  <script type="module" src="/main.tsx"></script>
+</html>
