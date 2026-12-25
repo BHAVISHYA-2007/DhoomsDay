@@ -3,19 +3,42 @@
   <meta charset="UTF-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Project Doomsday · Multiverse Defense System</title>
-  <link rel="stylesheet" href="/doom.css" />
+  /><meta
+    name="description"
+    content="RAKSHA-X is an AI-powered autonomous cyber defense platform. Detect. Defend. Dominate."
+  /><meta name="theme-color" content="#07111d" />
+  <title>RAKSHA-X · Autonomous Cyber Defense</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/raksha-x.css" />
   <div id="startup" data-target=".18">
     <button id="dismiss" hidden>Skip animation →</button>
+    <button id="startup-audio" class="startup-audio" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+      </svg>
+      <span id="startup-audio-label">ENABLE SOUND</span>
+    </button>
     <div class="plate" role="status">
-      <div class="tag">PROJECT</div>
-      <strong>DOOMSDAY</strong>
+      <div class="security-core" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <path class="core-shield" d="M24 3 42 10v12c0 11-7.5 18.5-18 23C13.5 40.5 6 33 6 22V10L24 3Z" />
+          <path class="core-x" d="m17 16 14 16M31 16 17 32" />
+        </svg>
+        <i class="core-node node-one"></i>
+        <i class="core-node node-two"></i>
+        <i class="core-node node-three"></i>
+        <i class="core-node node-four"></i>
+      </div>
+      <div class="tag">AUTONOMOUS CYBER DEFENSE SYSTEM</div>
+      <strong>RAKSHA-X</strong>
+      <div class="startup-tagline">DETECT. DEFEND. DOMINATE.</div>
       <div class="track">
         <div id="charge"></div>
         <div id="runner" aria-hidden="true"><canvas></canvas></div>
       </div>
       <footer>
-        <div id="loadStatus">Loading interface</div>
+        <div id="loadStatus">Loading Security Intelligence...</div>
         <output id="stage">0%</output>
       </footer>
       <a id="again" href="" hidden>Retry connection</a>
@@ -38,6 +61,7 @@
       }
     }, 7000);
   </script>
+  <script type="module" src="./backgroundAudio.ts"></script>
   <script type="module" src="/runner.ts"></script>
   <div id="root"></div>
   <script type="module" src="/main.tsx"></script>

@@ -142,7 +142,7 @@ async function reset() {
   for (let j = 18; j; j--)
     await detect([0, 56, 22, 58, 12, 38, 30][j] ?? j + 15, (j - 1) % 9, j);
   for (let j = 39; j >= 0; j--) sample(j);
-  log("AEGIS online · archived incidents loaded");
+  log("RAKSHA-X AI online · archived incidents loaded");
 }
 if (!s) await reset();
 async function publish() {

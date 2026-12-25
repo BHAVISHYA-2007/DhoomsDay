@@ -17,7 +17,8 @@ import {
 
 // Standalone transport for the "pages" build. This mirrors the synthetic
 // simulation in server.ts without a server, network calls or shared state.
-const key = "DhoomsDay:simulation:v1";
+const key = "RAKSHA-X:simulation:v1";
+const legacyKey = "DhoomsDay:simulation:v1";
 
 export function createPagesSession() {
   let s: State;
@@ -104,7 +105,7 @@ export function createPagesSession() {
     for (let j = 18; j; j--)
       detect([0, 56, 22, 58, 12, 38, 30][j] ?? j + 15, (j - 1) % 9, j);
     for (let j = 39; j >= 0; j--) sample(j);
-    log("AEGIS online · archived incidents loaded");
+    log("RAKSHA-X AI online · archived incidents loaded");
   }
   function change(i: Incident, stage: number) {
     i.stage = stage;
@@ -222,7 +223,16 @@ export function createPagesSession() {
   }
 
   try {
-    const stored = JSON.parse(localStorage.getItem(key) || "null");
+    let saved = localStorage.getItem(key);
+    const migrated = saved === null;
+    if (saved === null) {
+      saved = localStorage.getItem(legacyKey);
+      if (saved !== null) {
+        localStorage.setItem(key, saved);
+        localStorage.removeItem(legacyKey);
+      }
+    }
+    const stored = JSON.parse(saved || "null");
     if (!stored?.sim || stored.controls?.length !== 63 ||
         !stored.cases?.length || !stored.samples?.length || !stored.log?.length ||
         !Array.isArray(stored.achievements) || !Array.isArray(stored.runs)) {
@@ -230,7 +240,12 @@ export function createPagesSession() {
       save();
     } else {
       s = stored;
+      for (const entry of s.log) {
+        if (entry.text === "AEGIS online · archived incidents loaded")
+          entry.text = "RAKSHA-X AI online · archived incidents loaded";
+      }
       stats(s);
+      if (migrated) save();
     }
   } catch {
     reset();
