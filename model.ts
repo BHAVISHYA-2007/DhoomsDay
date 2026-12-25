@@ -142,7 +142,7 @@ export function stats(s: State) {
     };
   });
   const top = [...live].sort((a, b) => b.score - a.score)[0];
-  const level = ["Low", "Guarded", "Elevated", "High", "Critical", "Doomsday"][
+  const level = ["Low", "Guarded", "Elevated", "High", "Critical", "Catastrophic"][
     risk >= 95
       ? 5
       : risk >= 75

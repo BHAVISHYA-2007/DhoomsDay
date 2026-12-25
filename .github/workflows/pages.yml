@@ -1,4 +1,4 @@
-name: Deploy DhoomsDay to Pages
+name: Deploy RAKSHA-X to Pages
 
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: Type-check and build the Pages version
-        run: npm run build -- --mode pages --base /DhoomsDay/
+        run: npm run build -- --mode pages --base "/${GITHUB_REPOSITORY#*/}/"
       - name: Test startup, telemetry and saved progress in Chrome
         run: |
           node --input-type=module <<'JS'
@@ -34,7 +34,9 @@ jobs:
           import { chromium } from 'playwright';
           import assert from 'node:assert/strict';
 
-          const base = '/DhoomsDay/';
+          const repository = process.env.GITHUB_REPOSITORY?.split('/').pop();
+          assert.ok(repository, 'GitHub repository name is required for the Pages base path');
+          const base = `/${repository}/`;
           const server = await preview({ base, preview: { host: '127.0.0.1', port: 4173, strictPort: true } });
           const browser = await chromium.launch({ channel: 'chrome' });
           try {
@@ -42,17 +44,37 @@ jobs:
               reducedMotion: 'reduce', viewport: { width: 1440, height: 900 }
             });
             const errors = [];
+            let soundtrackMissing = false;
             page.on('pageerror', e => { errors.push(e.message); console.error(e); });
-            page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+            page.on('response', r => {
+              if (r.url().endsWith('/audio/raksha-x-loading-theme.mp3')) {
+                const contentType = r.headers()['content-type'] || '';
+                if (r.status() === 404 || (r.status() === 200 && contentType.includes('text/html'))) soundtrackMissing = true;
+                else if (r.status() >= 400) errors.push(r.url());
+              } else if (r.status() >= 400) {
+                errors.push(r.url());
+              }
+            });
             page.on('request', r => {
               if (/\/(api|socket\.io)\//.test(r.url())) errors.push(r.url());
             });
             const button = name => page.getByRole('button', { name, exact: true });
-            await page.goto('http://127.0.0.1:4173' + base);
+            const response = await page.goto('http://127.0.0.1:4173' + base);
+            assert.match(await response.text(), /Loading Security Intelligence\.\.\./);
+            assert.equal(await page.title(), 'RAKSHA-X · Autonomous Cyber Defense');
+            assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), `${base}favicon.svg`);
+            assert.equal(await page.locator('#startup .tag').innerText(), 'AUTONOMOUS CYBER DEFENSE SYSTEM');
+            const introAudio = page.locator('.boot .boot-audio');
+            await introAudio.waitFor({ state: 'visible' });
+            if (soundtrackMissing) {
+              await page.getByRole('button', { name: 'Audio unavailable', exact: true }).waitFor({ state: 'visible' });
+              assert.equal(await introAudio.innerText(), 'Audio unavailable');
+            }
             await button('Enter Command Center').click();
+            await page.locator('.brand').getByText('RAKSHA-X', { exact: true }).waitFor();
             await page.locator('aside button[aria-label="Attack Simulator"]').click();
             await button('Launch simulation').click();
-            await page.getByText(/Running · [1-9]+ \/ \d+ detected/).waitFor();
+            await page.getByText(/Running.*[1-9]+ \/ \d+ detected/).waitFor();
             await button('Pause').click();
             await button('Resume').waitFor();
             await page.reload();

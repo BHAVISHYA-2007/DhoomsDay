@@ -64,7 +64,7 @@ try {
   );
   await page.screenshot({ path: "test-results/loading.png" });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "test-results/doom-phone.png" });
+  await page.screenshot({ path: "test-results/raksha-x-phone.png" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForFunction(
     () => document.querySelector("#stage").textContent === "54%",
@@ -161,7 +161,7 @@ try {
   await page.locator(".drawer").waitFor({ state: "hidden" });
   await page.locator("aside button").nth(8).click();
   await click("Scan all universes");
-  await page.getByText(/AEGIS \/ /).waitFor();
+  await page.getByText(/RAKSHA-X AI \/ /).waitFor();
   await page.locator("aside button").nth(10).click();
   for (const f of ["PDF", "JSON"]) {
     const [d] = await Promise.all([

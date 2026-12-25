@@ -1,11 +1,11 @@
 {
-  "name": "outputs",
+  "name": "raksha-x",
   "version": "1.0.0",
-  "description": "",
+  "description": "RAKSHA-X autonomous cyber defense platform",
   "main": "index.js",
   "scripts": {
     "test": "node --import tsx test.mjs",
-    "dev": "vite",
+    "dev": "node ..\\dev.mjs",
     "api": "tsx server.ts",
     "build": "tsc && vite build",
     "start": "tsx server.ts"

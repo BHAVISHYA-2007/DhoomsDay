@@ -2,8 +2,9 @@
 import { createPagesSession } from "./pages";
 import Select from "./Select";
 import Mission from "./Mission";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
+import { backgroundAudio } from "./backgroundAudio";
 import { io } from "socket.io-client";
 import { motion } from "framer-motion";
 import {
@@ -79,7 +80,7 @@ declare global {
     startupStage: (stage: number, label: string) => void;
   }
 }
-window.startupStage(2, "Connecting to defense network");
+window.startupStage(2, "Loading Security Intelligence...");
 const pages = [
   "Command Center",
   "Multiverse Map",
@@ -89,7 +90,7 @@ const pages = [
   "Defense Protocols",
   "Predictive Analytics",
   "Incident Response",
-  "AEGIS AI",
+  "RAKSHA-X AI",
   "Mission Control",
   "Reports",
   "System Settings",
@@ -142,7 +143,38 @@ async function api(p: string, b?: any) {
   if (!r.ok) throw Error(data.error);
   return data;
 }
-function Boot({ enter, sound, toggle }: any) {
+function BackgroundAudioControl() {
+  const state = useSyncExternalStore(
+    backgroundAudio.subscribe,
+    backgroundAudio.getSnapshot,
+  );
+  const unavailable =
+    state.status === "unavailable" || state.status === "error";
+  const label = unavailable
+    ? "Audio unavailable"
+    : state.status === "playing" && !state.muted
+      ? "Mute"
+      : state.muted
+        ? "Unmute"
+        : "Enable sound";
+  const active = state.status === "playing" && !state.muted;
+
+  return (
+    <button
+      type="button"
+      className="boot-audio"
+      onClick={() => backgroundAudio.toggle()}
+      disabled={unavailable}
+      title={state.message}
+      aria-label={label}
+    >
+      {active ? <Volume2 /> : <VolumeX />}
+      {label}
+    </button>
+  );
+}
+
+function Boot({ enter }: { enter: () => void }) {
   const [frame, set] = useState(() =>
     matchMedia("(prefers-reduced-motion: reduce)").matches ? 66 : 0,
   );
@@ -162,15 +194,15 @@ function Boot({ enter, sound, toggle }: any) {
     "THE MULTIVERSE IS COLLAPSING",
     "UNKNOWN ENTITY DETECTED",
     "DEFENSE NETWORK COMPROMISED · INTEGRITY 12%",
-    "AEGIS ONLINE",
-    "INITIALIZING MULTIVERSE DEFENSE SYSTEM",
-    "PROJECT DOOMSDAY",
+    "RAKSHA-X AI ONLINE",
+    "INITIALIZING AUTONOMOUS CYBER DEFENSE",
+    "RAKSHA-X",
   ];
   return (
     <div className="boot">
       <Globe bad={[1, 2, 2, 1, 0, 0, 3]} />
       <section>
-        <small>M.D.S. / MULTIVERSE DEFENSE SYSTEM</small>
+        <small>RAKSHA-X / AUTONOMOUS CYBER DEFENSE SYSTEM</small>
         <h1>{scenes[Math.floor(frame / 11)]}</h1>
         {frame < 66 ? (
           <>
@@ -194,7 +226,7 @@ function Boot({ enter, sound, toggle }: any) {
         <button onClick={enter} className="primary">
           {frame < 66 ? "Skip intro" : "Enter Command Center"} <ChevronRight />
         </button>{" "}
-        <button onClick={toggle}>{sound ? "Mute" : "Enable audio"}</button>
+        <BackgroundAudioControl />
       </section>
     </div>
   );
@@ -322,10 +354,11 @@ function App() {
     window.scrollTo(0, 0);
   }
   function enter() {
+    backgroundAudio.stop();
     B(false);
     sessionStorage.entered = 1;
   }
-  function toggle() {
+  function toggleEffects() {
     audio ??= new AudioContext();
     if (!sound) beep();
     M(!sound);
@@ -377,12 +410,12 @@ function App() {
   }, [notice]);
   const steps = [
     "Open command center",
-    "Review AEGIS warning",
+    "Review RAKSHA-X AI warning",
     "Inspect multiverse map",
     "Launch The Architect Breach",
     "Observe compromised nodes",
     "Examine abnormal behavior",
-    "Ask AEGIS for analysis",
+    "Ask RAKSHA-X AI for analysis",
     "Isolate the latest breach",
     "Contain remaining signals",
     "Inspect recovery",
@@ -418,6 +451,7 @@ function App() {
       const exitLoader = () => {
         layer.classList.add("away");
         markReady(true);
+        if (!boot) backgroundAudio.stop();
         setTimeout(() => layer.remove(), 330);
       };
       const timer = setTimeout(exitLoader, delay);
@@ -509,7 +543,7 @@ function App() {
     G((h) => [...h, "YOU / " + question]);
     try {
       const data = await api("ai/command", { q: question });
-      G((h) => [...h, "AEGIS / " + data.reply]);
+      G((h) => [...h, "RAKSHA-X AI / " + data.reply]);
       if (data.report) go(10);
       if (data.action !== undefined) await defend(data.action, data.n);
     } catch (e) {
@@ -606,7 +640,7 @@ function App() {
           y += 7;
         }
       }
-      line("M.D.S. / " + label + " / SIMULATION");
+      line("RAKSHA-X / " + label + " / SIMULATION");
       doc.setFontSize(10);
       Object.entries(summary).forEach(([k, v]) => line(k + "  " + v));
       const sections = [
@@ -840,11 +874,11 @@ function App() {
   );
   const emergency = (
     <button className="primary" onClick={() => defend(8, 0)}>
-      Initiate Doomsday Containment Protocol
+      Initiate RAKSHA-X Containment Protocol
     </button>
   );
   const ai = (
-    <Card title="AEGIS intelligence" icon={Bot}>
+    <Card title="RAKSHA-X AI intelligence" icon={Bot}>
       <div className="bar">
         <Face id={1} />
         <strong>
@@ -884,7 +918,7 @@ function App() {
       >
         <input
           style={{ flex: 1 }}
-          placeholder="Ask AEGIS or isolate NODE-07"
+          placeholder="Ask RAKSHA-X AI or isolate NODE-07"
           value={q}
           onChange={(e) => U(e.target.value)}
         />
@@ -1028,8 +1062,17 @@ function App() {
     </Card>,
     <Card title="System preferences" icon={Settings}>
       <div className="bar">
-        <button onClick={toggle}>{sound ? "Mute" : "Enable sound"}</button>
-        <button onClick={() => B(true)}>Replay intro</button>
+        <button onClick={toggleEffects}>
+          Notification sounds: {sound ? "On" : "Off"}
+        </button>
+        <button
+          onClick={() => {
+            backgroundAudio.resumeForIntro();
+            B(true);
+          }}
+        >
+          Replay intro
+        </button>
         <button onClick={() => location.reload()}>Reload interface</button>
         <button
           onClick={async () => {
@@ -1096,17 +1139,13 @@ function App() {
       {menu && <div className="menuShade" onClick={() => H(false)} />}
       <aside inert={!ready || boot} className={menu ? "show" : ""}>
         <div className="brand">
-          <svg viewBox="0 0 48 48">
-            <path
-              fill="currentColor"
-              d="M24 1L46 40H2ZM24 13L12 34H36Z"
-              fillRule="evenodd"
-            />
-            <path fill="currentColor" d="M24 21L30 31H18Z" />
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 3 42 10v12c0 11-7.5 18.5-18 23C13.5 40.5 6 33 6 22V10L24 3Z" />
+            <path d="m17 16 14 16M31 16 17 32" />
           </svg>
           <div>
-            PROJECT <b>DOOMSDAY</b>
-            <small>MULTIVERSE DEFENSE SYSTEM</small>
+            <b>RAKSHA-X</b>
+            <small>AUTONOMOUS CYBER DEFENSE</small>
           </div>
         </div>
         {pages.slice(0, 12).map((name, i) => {
@@ -1168,13 +1207,13 @@ function App() {
             ● {online ? "Network online" : "Disconnected"}
           </small>
           <button className="cyan" onClick={() => go(8)}>
-            <AudioLines /> AEGIS {online ? "online" : "offline"}
+            <AudioLines /> RAKSHA-X AI {online ? "online" : "offline"}
           </button>
           <button className="red" onClick={() => go(6)}>
             <TriangleAlert />
             {level}
           </button>
-          <button aria-label="Sound" onClick={toggle}>
+          <button aria-label="Notification sound effects" onClick={toggleEffects}>
             {sound ? <Volume2 /> : <VolumeX />}
           </button>
           <button aria-label="Notifications" onClick={() => go(12)}>
@@ -1236,7 +1275,7 @@ function App() {
                 <h2>{types[selected.type]}</h2>
                 <p>
                   INC-{selected.id} · {severity(selected)} ·{" "}
-                  {stages[selected.stage]} · AEGIS / {selected.source} ·{" "}
+                  {stages[selected.stage]} · RAKSHA-X / {selected.source} ·{" "}
                   {time(selected.time)}
                 </p>
                 <p>
@@ -1329,7 +1368,7 @@ function App() {
         </div>
       )}
       {notice && <div className="toast">{notice}</div>}
-      {ready && boot && <Boot enter={enter} sound={sound} toggle={toggle} />}
+      {ready && boot && <Boot enter={enter} />}
       {tour >= 0 && (
         <div className="tour bar">
           {tour + 1}/12 ·{" "}

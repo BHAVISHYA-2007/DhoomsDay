@@ -1,6 +1,6 @@
 :root {
-  --acid: #d9ff59;
-  --lilac: #b29aff;
+  --acid: #55ddff;
+  --lilac: #82aaff;
   --ink: #06060d;
   --paper: #f6f5ef;
   --line: #d0d1ff2b;
@@ -12,7 +12,7 @@ body {
   background:
     linear-gradient(90deg, #bab6fa09 1px, transparent 1px),
     linear-gradient(#bab6fa09 1px, transparent 1px),
-    radial-gradient(ellipse at 95% 5%, #362858, transparent 55%), #161623;
+    radial-gradient(ellipse at 95% 5%, #123c59, transparent 55%), #101823;
   background-size:
     36px 36px,
     36px 36px,
