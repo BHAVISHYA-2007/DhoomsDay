@@ -1,6 +1,10 @@
 /// <reference types="vite/client" />
 
-const soundtrackPath = `${import.meta.env.BASE_URL}audio/raksha-x-loading-theme.mp3`;
+const audioRoot = `${import.meta.env.BASE_URL}audio/`;
+const fullIntro = audioRoot + "intro_full.mp3";
+const soundtrackPath = sessionStorage.entered
+  ? audioRoot + "raksha-x-loading-theme.mp3"
+  : fullIntro;
 const preferenceKey = "RAKSHA-X:background-audio-muted";
 const legacyPreferenceKey = "DhoomsDay:background-audio-muted";
 const targetVolume = 0.4;
@@ -62,7 +66,7 @@ class BackgroundAudioManager {
 
   constructor() {
     this.audio.preload = "auto";
-    this.audio.loop = true;
+    this.audio.loop = false;
     this.audio.volume = rampVolume;
     this.audio.muted = this.muted;
     this.audio.addEventListener("playing", this.onPlaying);
@@ -118,6 +122,7 @@ class BackgroundAudioManager {
 
   resumeForIntro() {
     this.cancelFade();
+    if (this.audio.getAttribute("src") !== fullIntro) this.audio.src = fullIntro;
     this.audio.currentTime = 0;
     if (!this.muted) this.startPlayback(true);
   }
@@ -227,7 +232,7 @@ class BackgroundAudioManager {
     } else if (code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
       this.setSnapshot(
         "unavailable",
-        "Soundtrack unavailable. Supply public/audio/raksha-x-loading-theme.mp3.",
+        "The selected intro track is unavailable.",
       );
     } else if (code === MediaError.MEDIA_ERR_NETWORK) {
       this.setSnapshot(

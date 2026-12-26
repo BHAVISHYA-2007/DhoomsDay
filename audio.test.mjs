@@ -28,7 +28,10 @@ try {
   await page.goto("http://127.0.0.1:4193/DhoomsDay/");
   const enable = page.locator("#startup-audio");
   if ((await enable.innerText()).includes("ENABLE")) await enable.click();
-  await page.waitForFunction(() => window.tracks.some(t => t.src.includes("loading-theme") && t.currentTime > 0));
+  await page.waitForFunction(() => window.tracks.some(t => t.src.includes("intro_full") && t.currentTime > 0));
+  await page.getByText("Enter Command Center", { exact: true }).waitFor();
+  await page.waitForFunction(() => window.tracks.some(t => t.src.includes("intro_full") && t.ended));
+  assert.ok(await page.evaluate(() => window.tracks.every(t => t.paused)));
   await page.locator(".boot .primary").click();
   await page.waitForFunction(() => window.tracks.some(t => t.src.includes("control-room") && t.currentTime > 0));
   const count = () => page.evaluate(() => window.cues);
@@ -47,12 +50,13 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await page.locator("#startup").waitFor({ state: "detached" });
+  assert.ok(await page.evaluate(() => window.tracks.some(t => t.src.includes("loading-theme"))));
   assert.ok(await page.evaluate(() => window.tracks.every(t => t.paused)));
   await page.locator("nav [data-audio-control]").click();
   await page.waitForFunction(() => window.tracks.some(t => t.src.includes("control-room") && !t.paused));
   await page.getByRole("button", { name: "System Settings", exact: true }).first().click();
   await page.getByText("Replay intro", { exact: true }).click();
-  await page.waitForFunction(() => window.tracks.some(t => t.src.includes("loading-theme") && !t.paused));
+  await page.waitForFunction(() => window.tracks.some(t => t.src.includes("intro_full") && !t.paused));
   assert.ok(await page.evaluate(() => window.tracks.filter(t => !t.paused).length === 1));
   assert.deepEqual(errors, []);
   console.log("Passed intro, dashboard, navigation, feature clicks, mute persistence, reduced motion and replay.");

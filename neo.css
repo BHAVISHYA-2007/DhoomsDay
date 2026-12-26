@@ -282,6 +282,15 @@ main .metrics button:after,
   font-weight: 900;
   font-size: 29px;
 }
+.metrics button:first-child > div:not(.meter) {
+  container-type: inline-size;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.metrics button:first-child b {
+  font-size: min(29px, 14cqi);
+  white-space: nowrap;
+}
 .metrics button:not(:first-child) div {
   font-weight: 600;
 }
