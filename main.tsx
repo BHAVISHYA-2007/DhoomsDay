@@ -472,7 +472,8 @@ function App() {
     };
   }, [!!state]);
   if (!state || !ready) return null;
-  if (boot) return <Boot enter={enter} />;
+  // Guided demo step zero uses the tour controls over the intro.
+  if (boot && tour < 0) return <Boot enter={enter} />;
   const s = state,
     m = s.sim,
     {
@@ -1369,6 +1370,7 @@ function App() {
         </div>
       )}
       {notice && <div className="toast">{notice}</div>}
+      {boot && <Boot enter={enter} />}
       {tour >= 0 && (
         <div className="tour bar">
           {tour + 1}/12 ·{" "}
