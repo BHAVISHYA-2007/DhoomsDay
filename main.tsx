@@ -161,7 +161,7 @@ function Boot({ enter }: { enter: () => void }) {
     <div className="boot">
       <IntroGlobe />
       <section>
-        <small>RAKSHA-X / AUTONOMOUS CYBER DEFENSE SYSTEM</small>
+        <small>RAKSHA-X | AUTONOMOUS CYBER DEFENSE SYSTEM</small>
         <h1 key={Math.floor(frame / 11)}>{scenes[Math.floor(frame / 11)]}</h1>
         {frame < 66 ? (
           <>
