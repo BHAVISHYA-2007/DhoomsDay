@@ -170,15 +170,14 @@ function Boot({ enter }: { enter: () => void }) {
     matchMedia("(prefers-reduced-motion: reduce)").matches ? 66 : 0,
   );
   useEffect(() => {
-    const t = setInterval(
-      () =>
-        set((x) => {
-          if (x >= 65) clearInterval(t);
-          return Math.min(66, x + 1);
-        }),
-      100,
-    );
-    return () => clearInterval(t);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const start = performance.now();
+    const timer = setInterval(() => {
+      const tick = Math.min(66, Math.floor((performance.now() - start) / 100));
+      set(tick);
+      if (tick === 66) clearInterval(timer);
+    }, 100);
+    return () => clearInterval(timer);
   }, []);
   const scenes = [
     "YEAR 2099",
@@ -197,7 +196,8 @@ function Boot({ enter }: { enter: () => void }) {
         <h1 key={Math.floor(frame / 11)}>{scenes[Math.floor(frame / 11)]}</h1>
         {frame < 66 ? (
           <>
-            <progress value={frame} max="66" />
+            <div className="intro-progress" role="progressbar" aria-label="Intro"
+              aria-valuenow={frame} aria-valuemax={66} />
             <p>
               {
                 [
@@ -471,7 +471,8 @@ function App() {
       cancelled = true;
     };
   }, [!!state]);
-  if (!state) return null;
+  if (!state || !ready) return null;
+  if (boot) return <Boot enter={enter} />;
   const s = state,
     m = s.sim,
     {
@@ -1368,7 +1369,6 @@ function App() {
         </div>
       )}
       {notice && <div className="toast">{notice}</div>}
-      {ready && boot && <Boot enter={enter} />}
       {tour >= 0 && (
         <div className="tour bar">
           {tour + 1}/12 ·{" "}

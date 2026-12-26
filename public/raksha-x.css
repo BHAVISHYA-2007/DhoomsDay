@@ -75,9 +75,17 @@
 #charge { height: 100%; transform-origin: left; transform: scaleX(0); border-radius: inherit; background: #4fcfff; box-shadow: 0 0 15px #39c9ed80; }
 #startup #runner { left: 0; will-change: transform; }
 #stage { font-variant-numeric: tabular-nums; }
-.boot progress { transition: none; }
+.boot section { width: min(100%, 1080px); }
+.intro-progress {
+  width: 80%; height: 6px; margin: 10px auto;
+  background: #ffffff26; border-radius: 6px; overflow: hidden;
+}
+.intro-progress::before {
+  content: ""; display: block; height: 100%; background: var(--acid, #85f0ff);
+  transform-origin: left; animation: intro-fill 6.6s linear both;
+}
+@keyframes intro-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: no-preference) {
-  .boot progress::-webkit-progress-value { transition: width .1s linear; }
   .boot h1 { animation: scene-in .24s ease-out; }
   @keyframes scene-in { from { opacity: .35; transform: translateY(4px); } }
 }

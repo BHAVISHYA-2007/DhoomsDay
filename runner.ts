@@ -60,7 +60,7 @@ try {
   const figure = new T.Group();
   scene.add(figure);
   const cube = new T.BoxGeometry(1.005, 1.005, 1.005),
-    mat = new T.MeshStandardMaterial({ roughness: 0.76 });
+    mat = new T.MeshLambertMaterial();
   function part(
     pattern: string[],
     depth: number,
@@ -87,6 +87,12 @@ try {
             (row === 0 || col === 0 || col === line.length - 1)
           )
             continue;
+          // Keep the visible shell, including the edges around the cutouts.
+          if (d > 0 && d < depth - 3 &&
+              pattern[row - 1]?.[col] && pattern[row + 1]?.[col] &&
+              line[col - 1] && line[col + 1] &&
+              ![pattern[row - 1][col], pattern[row + 1][col],
+                line[col - 1], line[col + 1]].includes(".")) continue;
           const tint = d === 0 ? key : back || key;
           cells.setMatrixAt(
             n,

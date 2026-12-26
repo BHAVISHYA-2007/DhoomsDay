@@ -36,13 +36,16 @@ function earthTexture() {
     g.fill("evenodd");
     g.stroke();
   }
+  const pixels = g.getImageData(0, 0, c.width, c.height).data;
+  g.fillStyle = "#6ccdff";
   for (let x = 1; x < 2048; x += 5)
     for (let y = 1; y < 1024; y += 5) {
-      if (g.getImageData(x, y, 1, 1).data[0] > 20) {
-        g.fillStyle = "rgba(108,205,255," + Math.random() + ")";
+      if (pixels[(y * c.width + x) * 4] > 20) {
+        g.globalAlpha = Math.random();
         g.fillRect(x, y, 2.6, 2.6);
       }
     }
+  g.globalAlpha = 1;
   g.strokeStyle = "#519bd44a";
   g.lineWidth = 1;
   for (let i = 0; i < 24; i++)
