@@ -26,12 +26,12 @@ try {
     };
   });
   await page.goto("http://127.0.0.1:4193/DhoomsDay/");
-  assert.equal(await page.locator("#startup-audio").count(), 0);
+  assert.ok(await page.locator("#enable-audio").isHidden());
   await page.waitForFunction(() => window.tracks.some(t => t.src.includes("intro_full") && t.currentTime > 0));
   await page.getByText("Enter Command Center", { exact: true }).waitFor();
   await page.waitForFunction(() => window.tracks.some(t => t.src.includes("intro_full") && t.ended));
   assert.ok(await page.evaluate(() => window.tracks.every(t => t.paused)));
-  assert.equal(await page.locator(".boot-audio").count(), 0);
+  assert.ok(await page.locator("#enable-audio").isHidden());
   await page.locator(".boot .primary").click();
   await page.waitForFunction(() => window.tracks.some(t => t.src.includes("control-room") && t.currentTime > 0));
   const count = () => page.evaluate(() => window.cues);
@@ -62,5 +62,32 @@ try {
   console.log("Passed intro, dashboard, navigation, feature clicks, mute persistence, reduced motion and replay.");
 } finally {
   await browser.close();
+}
+const restricted = await chromium.launch({ channel: "chrome", args: ["--autoplay-policy=document-user-activation-required"] });
+try {
+  for (const mobile of [false, true]) {
+    const page = await restricted.newPage(mobile ? { viewport: {width: 390, height: 844}, hasTouch: true } : {});
+    await page.addInitScript(() => {
+      const original = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        window.intro = this;
+        return original.call(this);
+      };
+    });
+    await page.goto("http://127.0.0.1:4193/DhoomsDay/");
+    const prompt = page.getByRole("button", { name: "Enable Audio" });
+    await prompt.waitFor({ timeout: 10000 });
+    if (mobile) {
+      await page.locator(".boot").waitFor();
+      assert.ok(await prompt.isVisible());
+      await page.touchscreen.tap(30, 100);
+    } else await prompt.click();
+    await page.waitForFunction(() => window.intro.currentTime > 0 && !window.intro.paused);
+    await page.locator("#enable-audio").waitFor({ state: "hidden" });
+    await page.close();
+  }
+  console.log("Passed blocked autoplay, prompt click, mobile tap and fade-out.");
+} finally {
+  await restricted.close();
   await server.close();
 }

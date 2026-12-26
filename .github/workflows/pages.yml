@@ -60,7 +60,11 @@ jobs:
             assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), `${base}favicon.svg`);
             assert.equal(await page.locator('#startup .tag').innerText(), 'AUTONOMOUS CYBER DEFENSE SYSTEM');
             await page.locator('.boot').waitFor();
-            assert.equal(await page.locator('#startup-audio, .boot-audio').count(), 0);
+            const prompt = page.getByRole('button', { name: 'Enable Audio' });
+            if (await prompt.isVisible()) {
+              await prompt.click();
+              await prompt.waitFor({ state: 'hidden' });
+            }
             await button('Enter Command Center').click();
             await page.locator('.brand').getByText('RAKSHA-X', { exact: true }).waitFor();
             await page.locator('aside button[aria-label="Attack Simulator"]').click();

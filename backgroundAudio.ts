@@ -48,6 +48,7 @@ function saveMutedPreference(muted: boolean) {
 }
 
 class BackgroundAudioManager {
+  private readonly prompt = document.querySelector<HTMLButtonElement>("#enable-audio")!;
   private readonly audio = new Audio(soundtrackPath);
   private readonly listeners = new Set<() => void>();
   private muted = readMutedPreference();
@@ -93,8 +94,10 @@ class BackgroundAudioManager {
   }
 
   // Dashboard mute is independent of the one-shot startup track.
-  private readonly retryBlocked = () => {
-    if (this.shouldPlay && !document.hidden && this.snapshot.status === "blocked")
+  private readonly retryBlocked = (event: Event) => {
+    // Let the button complete its native click before fading it out.
+    if (event.type !== "click" && this.prompt.contains(event.target as Node)) return;
+    if (this.shouldPlay && !this.playRequest && !document.hidden && this.snapshot.status === "blocked")
       this.startPlayback(true);
   };
 
@@ -151,7 +154,7 @@ class BackgroundAudioManager {
 
     const requestId = ++this.requestId;
     if (this.audio.paused) this.audio.volume = rampVolume;
-    this.setSnapshot("loading");
+    if (this.snapshot.status !== "blocked") this.setSnapshot("loading");
     const request = this.audio.play();
     this.playRequest = request;
     request
@@ -257,6 +260,7 @@ class BackgroundAudioManager {
   };
 
   private setSnapshot(status: BackgroundAudioStatus, message = "") {
+    this.prompt.disabled = status !== "blocked" || !this.shouldPlay;
     this.snapshot = { status, muted: this.muted, message };
     this.listeners.forEach((listener) => listener());
   }
