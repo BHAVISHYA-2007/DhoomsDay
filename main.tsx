@@ -202,7 +202,7 @@ function Boot({ enter }: { enter: () => void }) {
     <div className="boot">
       <Globe bad={[1, 2, 2, 1, 0, 0, 3]} />
       <section>
-        <small>RAKSHA-X / AUTONOMOUS CYBER DEFENSE SYSTEM</small>
+        <small>RAKSHA-X | AUTONOMOUS CYBER DEFENSE SYSTEM</small>
         <h1>{scenes[Math.floor(frame / 11)]}</h1>
         {frame < 66 ? (
           <>
