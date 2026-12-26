@@ -131,37 +131,6 @@ async function api(p: string, b?: any) {
   if (!r.ok) throw Error(data.error);
   return data;
 }
-function BackgroundAudioControl() {
-  const state = useSyncExternalStore(
-    backgroundAudio.subscribe,
-    backgroundAudio.getSnapshot,
-  );
-  const unavailable =
-    state.status === "unavailable" || state.status === "error";
-  const label = unavailable
-    ? "Audio unavailable"
-    : state.status === "playing" && !state.muted
-      ? "Mute"
-      : state.muted
-        ? "Unmute"
-        : "Enable sound";
-  const active = state.status === "playing" && !state.muted;
-
-  return (
-    <button
-      type="button"
-      className="boot-audio"
-      onClick={() => backgroundAudio.toggle()}
-      disabled={unavailable}
-      title={state.message}
-      aria-label={label}
-    >
-      {active ? <Volume2 /> : <VolumeX />}
-      {label}
-    </button>
-  );
-}
-
 const IntroGlobe = React.memo(function IntroGlobe() {
   return <Globe bad={[1, 2, 2, 1, 0, 0, 3]} />;
 });
@@ -217,7 +186,6 @@ function Boot({ enter }: { enter: () => void }) {
         <button onClick={enter} className="primary">
           {frame < 66 ? "Skip intro" : "Enter Command Center"} <ChevronRight />
         </button>{" "}
-        <BackgroundAudioControl />
       </section>
     </div>
   );

@@ -68,7 +68,8 @@ class BackgroundAudioManager {
     this.audio.preload = "auto";
     this.audio.loop = false;
     this.audio.volume = rampVolume;
-    this.audio.muted = this.muted;
+    for (const event of ["pointerdown", "touchend", "keydown", "click"])
+      window.addEventListener(event, this.retryBlocked, { capture: true, passive: true });
     this.audio.addEventListener("playing", this.onPlaying);
     this.audio.addEventListener("pause", this.onPause);
     this.audio.addEventListener("error", this.onError);
@@ -88,48 +89,24 @@ class BackgroundAudioManager {
     if (this.initialized) return;
     this.initialized = true;
     this.audio.load();
-    this.bindStartupControl();
-
-    if (this.muted) {
-      this.setSnapshot("paused");
-      return;
-    }
     if (autoplay) this.startPlayback();
   }
 
-  toggle() {
-    if (this.snapshot.status === "unavailable" || this.snapshot.status === "error")
-      return;
-
-    if (this.muted) {
-      this.muted = false;
-      this.audio.muted = false;
-      saveMutedPreference(false);
+  // Dashboard mute is independent of the one-shot startup track.
+  private readonly retryBlocked = () => {
+    if (this.shouldPlay && !document.hidden && this.snapshot.status === "blocked")
       this.startPlayback(true);
-      return;
-    }
-
-    if (this.snapshot.status === "playing") {
-      this.muted = true;
-      this.audio.muted = true;
-      saveMutedPreference(true);
-      this.updateSnapshot();
-      return;
-    }
-
-    this.startPlayback(true);
-  }
+  };
 
   resumeForIntro() {
     this.cancelFade();
     if (this.audio.getAttribute("src") !== fullIntro) this.audio.src = fullIntro;
     this.audio.currentTime = 0;
-    if (!this.muted) this.startPlayback(true);
+    this.startPlayback(true);
   }
 
   setMuted(muted: boolean) {
     this.muted = muted;
-    this.audio.muted = muted;
     saveMutedPreference(muted);
     this.updateSnapshot();
   }
@@ -155,7 +132,7 @@ class BackgroundAudioManager {
   }
 
   private readonly startPlayback = (userInitiated = false) => {
-    if (this.muted || this.audio.error) {
+    if (this.audio.error) {
       if (this.audio.error) this.onError();
       return;
     }
@@ -188,7 +165,7 @@ class BackgroundAudioManager {
         if (error instanceof DOMException && error.name === "NotAllowedError") {
           this.setSnapshot(
             "blocked",
-            "Playback was blocked. Enable sound to start the soundtrack.",
+            "Waiting for a browser interaction.",
           );
         } else if (
           error instanceof DOMException &&
@@ -248,7 +225,7 @@ class BackgroundAudioManager {
     if (document.hidden) {
       const active = this.playRequest !== null || !this.audio.paused;
       this.resumeAfterVisibility =
-        this.shouldPlay && !this.muted && !this.audio.paused;
+        this.shouldPlay && !this.audio.paused;
       if (active) {
         this.cancelFade();
         this.requestId++;
@@ -258,7 +235,7 @@ class BackgroundAudioManager {
       return;
     }
 
-    if (this.resumeAfterVisibility && this.shouldPlay && !this.muted) {
+    if (this.resumeAfterVisibility && this.shouldPlay) {
       this.resumeAfterVisibility = false;
       this.startPlayback();
     }
@@ -266,53 +243,21 @@ class BackgroundAudioManager {
 
   private readonly onPageHide = () => {
     this.resumeAfterPageShow =
-      this.shouldPlay && !this.muted && !this.audio.paused;
+      this.shouldPlay && !this.audio.paused;
     this.dispose();
   };
 
   private readonly onPageShow = (event: PageTransitionEvent) => {
     if (!event.persisted) return;
     this.initialize(false);
-    if (this.resumeAfterPageShow && !this.muted) {
+    if (this.resumeAfterPageShow) {
       this.resumeAfterPageShow = false;
       this.startPlayback();
     }
   };
 
-  private bindStartupControl() {
-    const button = document.getElementById("startup-audio");
-    if (button) {
-      button.addEventListener("click", this.onStartupControlClick);
-      this.updateStartupControl();
-    }
-  }
-
-  private readonly onStartupControlClick = () => this.toggle();
-
-  private updateStartupControl() {
-    const button = document.getElementById(
-      "startup-audio",
-    ) as HTMLButtonElement | null;
-    const label = document.getElementById("startup-audio-label");
-    if (!button || !label) return;
-
-    const unavailable =
-      this.snapshot.status === "unavailable" || this.snapshot.status === "error";
-    button.disabled = unavailable;
-    button.title = this.snapshot.message;
-    button.setAttribute("aria-label", this.controlLabel(unavailable));
-    label.textContent = this.controlLabel(unavailable);
-  }
-
-  private controlLabel(unavailable: boolean) {
-    if (unavailable) return "AUDIO UNAVAILABLE";
-    if (this.muted) return "UNMUTE";
-    return this.snapshot.status === "playing" ? "MUTE" : "ENABLE SOUND";
-  }
-
   private setSnapshot(status: BackgroundAudioStatus, message = "") {
     this.snapshot = { status, muted: this.muted, message };
-    this.updateStartupControl();
     this.listeners.forEach((listener) => listener());
   }
 
@@ -352,9 +297,7 @@ class BackgroundAudioManager {
     this.audio.removeEventListener("pause", this.onPause);
     this.audio.removeEventListener("error", this.onError);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
-    document
-      .getElementById("startup-audio")
-      ?.removeEventListener("click", this.onStartupControlClick);
+
   }
 }
 

@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const server = await preview({ base: "/DhoomsDay/", build: { outDir: "dist-pages" },
   preview: { host: "127.0.0.1", port: 4193, strictPort: true } });
-const browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(15000);
@@ -26,12 +26,12 @@ try {
     };
   });
   await page.goto("http://127.0.0.1:4193/DhoomsDay/");
-  const enable = page.locator("#startup-audio");
-  if ((await enable.innerText()).includes("ENABLE")) await enable.click();
+  assert.equal(await page.locator("#startup-audio").count(), 0);
   await page.waitForFunction(() => window.tracks.some(t => t.src.includes("intro_full") && t.currentTime > 0));
   await page.getByText("Enter Command Center", { exact: true }).waitFor();
   await page.waitForFunction(() => window.tracks.some(t => t.src.includes("intro_full") && t.ended));
   assert.ok(await page.evaluate(() => window.tracks.every(t => t.paused)));
+  assert.equal(await page.locator(".boot-audio").count(), 0);
   await page.locator(".boot .primary").click();
   await page.waitForFunction(() => window.tracks.some(t => t.src.includes("control-room") && t.currentTime > 0));
   const count = () => page.evaluate(() => window.cues);

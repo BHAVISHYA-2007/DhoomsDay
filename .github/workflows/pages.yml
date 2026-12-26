@@ -44,14 +44,9 @@ jobs:
               reducedMotion: 'reduce', viewport: { width: 1440, height: 900 }
             });
             const errors = [];
-            let soundtrackMissing = false;
             page.on('pageerror', e => { errors.push(e.message); console.error(e); });
             page.on('response', r => {
-              if (r.url().endsWith('/audio/raksha-x-loading-theme.mp3')) {
-                const contentType = r.headers()['content-type'] || '';
-                if (r.status() === 404 || (r.status() === 200 && contentType.includes('text/html'))) soundtrackMissing = true;
-                else if (r.status() >= 400) errors.push(r.url());
-              } else if (r.status() >= 400) {
+              if (r.status() >= 400) {
                 errors.push(r.url());
               }
             });
@@ -64,12 +59,8 @@ jobs:
             assert.equal(await page.title(), 'RAKSHA-X · Autonomous Cyber Defense');
             assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), `${base}favicon.svg`);
             assert.equal(await page.locator('#startup .tag').innerText(), 'AUTONOMOUS CYBER DEFENSE SYSTEM');
-            const introAudio = page.locator('.boot .boot-audio');
-            await introAudio.waitFor({ state: 'visible' });
-            if (soundtrackMissing) {
-              await page.getByRole('button', { name: 'Audio unavailable', exact: true }).waitFor({ state: 'visible' });
-              assert.equal(await introAudio.innerText(), 'Audio unavailable');
-            }
+            await page.locator('.boot').waitFor();
+            assert.equal(await page.locator('#startup-audio, .boot-audio').count(), 0);
             await button('Enter Command Center').click();
             await page.locator('.brand').getByText('RAKSHA-X', { exact: true }).waitFor();
             await page.locator('aside button[aria-label="Attack Simulator"]').click();
