@@ -117,7 +117,16 @@ class BackgroundAudioManager {
   }
 
   resumeForIntro() {
+    this.cancelFade();
+    this.audio.currentTime = 0;
     if (!this.muted) this.startPlayback(true);
+  }
+
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    this.audio.muted = muted;
+    saveMutedPreference(muted);
+    this.updateSnapshot();
   }
 
   stop() {
@@ -311,7 +320,7 @@ class BackgroundAudioManager {
     const start = this.audio.volume;
     const startedAt = performance.now();
     const step = (now: number) => {
-      const progress = Math.min(1, (now - startedAt) / duration);
+      const progress = Math.max(0, Math.min(1, (now - startedAt) / duration));
       this.audio.volume = start + (target - start) * progress;
       if (progress < 1) {
         this.fadeFrame = requestAnimationFrame(step);

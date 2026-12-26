@@ -5,6 +5,7 @@ import Mission from "./Mission";
 import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { backgroundAudio } from "./backgroundAudio";
+import { consoleMode, cue } from "./consoleAudio";
 import { io } from "socket.io-client";
 import { motion } from "framer-motion";
 import {
@@ -114,19 +115,6 @@ const icons = [
 const time = (t: number) => new Date(t).toTimeString().slice(0, 8);
 const pagesSession = import.meta.env.MODE === "pages" ? createPagesSession() : null;
 const socket = pagesSession ? null : io(location.port === "4689" ? { transports: ["polling"] } : {});
-let audio: AudioContext;
-function beep() {
-  if (!audio) return;
-  const o = audio.createOscillator(),
-    g = audio.createGain();
-  o.frequency.value = 130;
-  o.connect(g);
-  g.connect(audio.destination);
-  g.gain.setValueAtTime(0.12, audio.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.55);
-  o.start();
-  o.stop(audio.currentTime + 0.6);
-}
 async function api(p: string, b?: any) {
   if (pagesSession) return pagesSession.api(p, b);
   const r = await fetch(
@@ -174,6 +162,9 @@ function BackgroundAudioControl() {
   );
 }
 
+const IntroGlobe = React.memo(function IntroGlobe() {
+  return <Globe bad={[1, 2, 2, 1, 0, 0, 3]} />;
+});
 function Boot({ enter }: { enter: () => void }) {
   const [frame, set] = useState(() =>
     matchMedia("(prefers-reduced-motion: reduce)").matches ? 66 : 0,
@@ -200,10 +191,10 @@ function Boot({ enter }: { enter: () => void }) {
   ];
   return (
     <div className="boot">
-      <Globe bad={[1, 2, 2, 1, 0, 0, 3]} />
+      <IntroGlobe />
       <section>
         <small>RAKSHA-X / AUTONOMOUS CYBER DEFENSE SYSTEM</small>
-        <h1>{scenes[Math.floor(frame / 11)]}</h1>
+        <h1 key={Math.floor(frame / 11)}>{scenes[Math.floor(frame / 11)]}</h1>
         {frame < 66 ? (
           <>
             <progress value={frame} max="66" />
@@ -321,8 +312,9 @@ function App() {
   const [state, S] = useState<State>(),
     [online, O] = useState(false),
     [notice, N] = useState(""),
-    [sound, M] = useState(false),
     [boot, B] = useState(!sessionStorage.entered);
+  const sound = !useSyncExternalStore(backgroundAudio.subscribe, backgroundAudio.getSnapshot).muted;
+  const [alertSound, setAlerts] = useState(false);
   const [page, P] = useState(
       Math.max(0, pages.indexOf(decodeURIComponent(location.hash.slice(1)))),
     ),
@@ -355,13 +347,14 @@ function App() {
   }
   function enter() {
     backgroundAudio.stop();
+    consoleMode(true);
+    cue("enter");
     B(false);
     sessionStorage.entered = 1;
   }
   function toggleEffects() {
-    audio ??= new AudioContext();
-    if (!sound) beep();
-    M(!sound);
+    backgroundAudio.setMuted(sound);
+    if (!sound) cue("tab");
   }
   useEffect(() => {
     function sync(data: State) {
@@ -400,7 +393,7 @@ function App() {
     const l = state.log[0];
     if (prev.current && l.time !== prev.current) {
       N(l.text);
-      if (sound) beep();
+      if (alertSound) cue("alert");
     }
     prev.current = l.time;
   }, [state]);
@@ -451,7 +444,10 @@ function App() {
       const exitLoader = () => {
         layer.classList.add("away");
         markReady(true);
-        if (!boot) backgroundAudio.stop();
+        if (!boot) {
+          backgroundAudio.stop();
+          consoleMode(true);
+        }
         setTimeout(() => layer.remove(), 330);
       };
       const timer = setTimeout(exitLoader, delay);
@@ -1062,11 +1058,15 @@ function App() {
     </Card>,
     <Card title="System preferences" icon={Settings}>
       <div className="bar">
-        <button onClick={toggleEffects}>
-          Notification sounds: {sound ? "On" : "Off"}
+        <button data-audio-control onClick={toggleEffects}>
+          Interface sound: {sound ? "On" : "Off"}
+        </button>
+        <button disabled={!sound} onClick={() => setAlerts(!alertSound)}>
+          Notification sounds: {sound && alertSound ? "On" : "Off"}
         </button>
         <button
           onClick={() => {
+            consoleMode(false);
             backgroundAudio.resumeForIntro();
             B(true);
           }}
@@ -1213,7 +1213,7 @@ function App() {
             <TriangleAlert />
             {level}
           </button>
-          <button aria-label="Notification sound effects" onClick={toggleEffects}>
+          <button data-audio-control aria-label="Interface sound" aria-pressed={sound} title={sound ? "Mute all sound" : "Enable sound"} onClick={toggleEffects}>
             {sound ? <Volume2 /> : <VolumeX />}
           </button>
           <button aria-label="Notifications" onClick={() => go(12)}>

@@ -196,21 +196,36 @@ try {
 let progress = 0,
   last = performance.now(),
   start = last;
+const track = runner.parentElement!;
+let span = track.clientWidth;
+const resize = new ResizeObserver(() => { span = track.clientWidth; });
+resize.observe(track);
 const fill = document.getElementById("charge")!,
   value = document.getElementById("stage")!;
 function frame(now: number) {
-  if (!layer.isConnected) return;
+  if (!layer.isConnected || layer.classList.contains("away")) {
+    resize.disconnect();
+    return;
+  }
   const goal = Number(layer.dataset.target || 0.18);
   progress = reduced
     ? goal
-    : Math.min(goal, progress + Math.min(100, now - last) / 3150);
+    : Math.min(goal, progress + Math.max(0, Math.min(64, now - last)) / 3150);
   last = now;
-  const pct = progress * 100 + "%";
-  runner.style.left = pct;
-  fill.style.width = pct;
-  value.textContent = Math.floor(progress * 100) + "%";
+  // Ease the ends without changing the 18%, 54% and 82% readiness gates.
+  const edge = 0.18;
+  const ease = (x: number) => x * x * (2 - x);
+  const position = reduced ? progress
+    : progress < edge ? edge * ease(progress / edge)
+    : progress > 1 - edge ? 1 - edge * ease((1 - progress) / edge)
+    : progress;
+  runner.style.transform = `translate3d(${span * position}px,0,0) translateX(-50%)`;
+  fill.style.transform = `scaleX(${position})`;
+  const label = Math.floor(position * 100) + "%";
+  if (value.textContent !== label) value.textContent = label;
   paint(reduced ? 0 : (now - start) / 1000, progress);
   if (progress === 1) {
+    resize.disconnect();
     layer.dispatchEvent(new Event("arrived"));
     return;
   }

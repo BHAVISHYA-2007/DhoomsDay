@@ -1,5 +1,4 @@
-Supply the original or properly licensed loading soundtrack here as
-`raksha-x-loading-theme.mp3`.
-
-No soundtrack is currently included. Do not replace it with an empty file or
-an unrelated sound.
+The loader and intro share the existing `raksha-x-loading-theme.mp3`.
+The dashboard loops `control-room.mp3`, a 20-second server-room ambience
+generated with Sound. Navigation, actions and optional alerts use short Web Audio
+effects. Browser autoplay policies may require a click on Enable Sound.
