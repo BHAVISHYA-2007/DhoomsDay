@@ -13,12 +13,12 @@
   &nbsp; · &nbsp; <a href="docs/local-setup.md">Developer guide</a>
 </p>
 
-<p align="center">
+<!-- <p align="center">
   <img src="https://img.shields.io/badge/7_timelines-54216F?style=flat-square" alt="7 timelines">
   <img src="https://img.shields.io/badge/63_systems-732696?style=flat-square" alt="63 systems">
   <img src="https://img.shields.io/badge/126_links-8542AB?style=flat-square" alt="126 directed links">
   <img src="https://img.shields.io/badge/6_scenarios-64309A?style=flat-square" alt="6 scenarios">
-</p>
+</p> -->
 
 [![RAKSHA-X Command Center with the network globe, active incidents and system health](docs/images/dashboard.png)](https://raksha-x.vercel.app/)
 
