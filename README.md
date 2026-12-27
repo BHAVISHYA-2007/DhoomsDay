@@ -1,53 +1,72 @@
-# RAKSHA-X
+<h1 align="center">
+  <a href="https://raksha-x.vercel.app/"><img src="docs/images/raksha-x.png" alt="RAKSHA-X · The Multiverse Protocol" width="100%"></a>
+</h1>
 
-**[Open the live simulator](https://raksha-x.vercel.app/) · [Run locally](docs/local-setup.md) · [Try the browser-only version](https://bhavishya-2007.github.io/DhoomsDay/)**
+<p align="center">
+  <strong>A cyber defense simulator where you decide which connections to cut.</strong>
+</p>
 
-A defense server in the Rogue Timeline starts behaving strangely. It has four neighbors, including two outside its own timeline. Would you cut one connection or take the whole server offline?
+<p align="center">
+  <a href="https://raksha-x.vercel.app/"><strong>Launch RAKSHA-X ↗</strong></a>
+  &nbsp; · &nbsp; <a href="#your-first-incident">Try a breach</a>
+  &nbsp; · &nbsp; <a href="#run-locally">Run locally</a>
+  &nbsp; · &nbsp; <a href="docs/local-setup.md">Developer guide</a>
+</p>
 
-We built RAKSHA-X for **Project Doomsday — The Multiverse Protocol** to let you try both decisions on the same network. All 63 systems are simulated. You can break a connection, see what changed and run the exercise again without touching a real device.
+<p align="center">
+  <img src="https://img.shields.io/badge/7_timelines-54216F?style=flat-square" alt="7 timelines">
+  <img src="https://img.shields.io/badge/63_systems-732696?style=flat-square" alt="63 systems">
+  <img src="https://img.shields.io/badge/126_links-8542AB?style=flat-square" alt="126 directed links">
+  <img src="https://img.shields.io/badge/6_scenarios-64309A?style=flat-square" alt="6 scenarios">
+</p>
 
-[![RAKSHA-X Command Center showing the network globe, threat level and active incidents](docs/images/dashboard.png)](https://raksha-x.vercel.app/)
+[![RAKSHA-X Command Center with the network globe, active incidents and system health](docs/images/dashboard.png)](https://raksha-x.vercel.app/)
 
-## Start with NODE-55
+## Your first incident
 
-Open **Multiverse Map**, pick **Rogue Timeline** and select **NODE-55**. The map goes from seven timelines to nine systems to the four links you actually need to look at.
+**NODE-55 is acting strangely. Would you cut one link or isolate the whole server?**
 
-| Seven timelines | Inside the Rogue Timeline |
+We built RAKSHA-X so you can try both. Everything happens on a simulated network, so you can take a server offline, see which routes disappear and start over without touching a real device.
+
+| Step | What to try |
+| :--- | :--- |
+| **01 · Detect** | Open **Attack Simulator** and launch *The Architect Breach* in the Rogue Timeline. Compare the unusual reading with its baseline. |
+| **02 · Trace** | Find **NODE-55** on the Multiverse Map. Three of its four neighbors belong to other timelines. Can you spot them? |
+| **03 · Respond** | Ask RAKSHA-X AI to analyze Universe-07. Quarantine a link, export the report, then reset and try isolating the server instead. |
+
+> [!TIP]
+> Short on time? Choose **Guided demo** in Command Center for a three-minute walkthrough. Export any progress you want to keep before resetting.
+
+## Behind the alert
+
+The simulator generates eight signals per system. A Z-score tells us how far a reading moved from its baseline. On Vercel, a 64-tree Isolation Forest also checks how unusual the eight readings look together. Open an incident to see which detector scored it.
+
+**The scenario supplies the threat label.** The score measures unusual behavior. It isn't a probability that a real attack occurred.
+
+<details>
+<summary><strong>Why can a case stay open at 100% integrity?</strong></summary>
+
+Integrity counts systems without an active compromise. Isolating a server can stop the spread while leaving that server unavailable. You still need to restore it, reconnect it and close the incident.
+
+</details>
+
+<details>
+<summary><strong>Explore the stack and deployment options</strong></summary>
+
+| Component | What it does |
 | --- | --- |
-| [![Seven connected planets in the Multiverse Map](docs/images/map.png)](docs/images/map.png) | [![Nine systems and their individual status indicators in U-07](docs/images/nodes.png)](docs/images/nodes.png) |
+| **React · TypeScript · Vite** | Runs the console, mission progress and incident reports. |
+| **Three.js** | Renders the globe. The [map](Atlas.tsx) and [network model](model.ts) handle connections and exposure estimates. |
+| **Python · scikit-learn** | [Trains the forest](engine.py) and [exports its trees](export_forest.py) for server-side inference. |
+| **Node.js · Express · Socket.IO** | Runs the local simulation and broadcasts telemetry. Local sessions use JSON or optional MongoDB. |
 
-Here's the part that's easy to miss. NODE-55 connects to NODE-46, NODE-54, NODE-56 and NODE-01. A link tells you where to look next. You still need to check whether the neighbor is compromised.
+The [Vercel app](https://raksha-x.vercel.app/) calls a [serverless detector](api/intelligence.mjs) and keeps progress in your browser. The [GitHub Pages demo](https://bhavishya-2007.github.io/DhoomsDay/) runs entirely in the browser with Z-scores. Both work without a Gemini key.
 
-[![Direct connections from NODE-55 to its four neighbors](docs/images/trace.png)](docs/images/trace.png)
+</details>
 
-### Try the same breach twice
+## Run locally
 
-1. In **Attack Simulator**, launch **The Architect Breach** against **Rogue Timeline**. Open the new incident and check which signal moved furthest from its baseline.
-2. Ask **RAKSHA-X AI** to “Analyze Universe-07”. Compare its explanation with the connections on the map.
-3. In **Defense Protocols**, quarantine a link. Check which routes remain and save the incident report.
-4. Reset the demo in **System Settings** and repeat the scenario. This time, isolate the node. Compare the two reports.
-
-Export anything you want to keep before resetting. For a guided version, choose **Guided demo** in the Command Center.
-
-> **Why is a case still open at 100% integrity?** Integrity tracks the share of systems without an active compromise. A server can be isolated and still need recovery. The incident stays open so you can finish that work.
-
-## How detection works
-
-The simulator generates eight readings per system, including traffic, failed sign-ins and behavior drift. The scenario supplies the threat category. The detector measures how unusual the readings are.
-
-The [live site](https://raksha-x.vercel.app/) scores events immediately with Z-scores, then sends the readings to a [Vercel function](api/intelligence.mjs) that runs **64 Isolation Forest trees** trained with scikit-learn. If the request fails, the local score stays visible. Open an incident to see which detector scored it.
-
-The assistant uses the current simulation to explain incidents and suggest actions. You confirm containment yourself. Gemini summaries are optional. The scores are for practice and have not been calibrated on real attacks.
-
-## Six scenarios to explore
-
-Start with *The Architect Breach* for a single timeline, or try *Zero Hour* to see several timelines affected at once. The other four drills are *Timeline Collapse*, *Ghost Protocol*, *Dark Matter Injection* and *Rogue AI Awakening*.
-
-[![Mission Control showing Operation Zero Hour, objectives and progress](docs/images/mission.png)](docs/images/mission.png)
-
-## Run it yourself
-
-Use Node.js 22.20 or newer. On Windows you can open [Launch.cmd](Launch.cmd) after cloning the repo.
+Install Node.js 22.20 or newer. On Windows, you can open [Launch.cmd](Launch.cmd) after cloning the repository.
 
 ```sh
 git clone https://github.com/BHAVISHYA-2007/DhoomsDay.git
@@ -57,21 +76,10 @@ npm run build
 npm start
 ```
 
-Open [localhost:4080](http://127.0.0.1:4080). No API key is required.
+Open [localhost:4080](http://127.0.0.1:4080). Keep this server local because it shares one session without authentication. The [developer guide](docs/local-setup.md) covers the optional Python detector, configuration and tests.
 
-| Version | Detection | Where progress lives |
-| --- | --- | --- |
-| [Vercel](https://raksha-x.vercel.app/) | Server-side Isolation Forest with browser Z-score fallback | Browser storage |
-| [GitHub Pages](https://bhavishya-2007.github.io/DhoomsDay/) | Browser Z-scores | Browser storage |
-| Local Express and Socket.IO | Z-scores with an optional Python FastAPI detector | Local JSON or MongoDB |
+---
 
-See the [setup guide](docs/local-setup.md) for Python, environment variables, audio controls, tests and a walkthrough. Keep the local server on loopback because it shares one session without authentication.
-
-### Where to look in the code
-
-- [Atlas.tsx](Atlas.tsx) draws the map. [model.ts](model.ts) defines the 126 directed links and estimates exposure after an action.
-- [engine.py](engine.py) trains the detector. [export_forest.py](export_forest.py) exports the trees for Vercel.
-- [cloud.test.mjs](cloud.test.mjs) compares 56 sample scores against Python. This checks that both implementations agree, not how accurately they detect real attacks.
-- [test.mjs](test.mjs) runs the Chrome walkthrough that captured the screenshots above.
-
-Built by [Bhavishya](https://github.com/BHAVISHYA-2007) and [Jatin](https://github.com/jatinkhandelwal662-jk) for Track 1.
+<p align="center">
+  Built by <a href="https://github.com/BHAVISHYA-2007"><strong>Bhavishya</strong></a> and <a href="https://github.com/jatinkhandelwal662-jk"><strong>Jatin</strong></a> for Dunesday · Track 1
+</p>
