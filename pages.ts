@@ -15,14 +15,43 @@ import {
   severity,
 } from "./model";
 
-// Standalone transport for the "pages" build. This mirrors the synthetic
-// simulation in server.ts without a server, network calls or shared state.
+// Each tab runs its own simulation. Only the cloud build calls remote inference.
+const cloud = import.meta.env.MODE === "cloud";
+async function analyze(cases: Incident[], explain = false) {
+  const response = await fetch("/api/intelligence", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rows: cases.map(i => i.values), explain }),
+    signal: AbortSignal.timeout(explain ? 7500 : 5000),
+  });
+  if (!response.ok) throw Error("Inference unavailable");
+  return response.json();
+}
 const key = "RAKSHA-X:simulation:v1";
 const legacyKey = "DhoomsDay:simulation:v1";
 
 export function createPagesSession() {
   let s: State;
   let tick = 0;
+  let notify: ((state: State) => void) | undefined;
+  async function rescore(cases: Incident[]) {
+    if (!cloud || !cases.length) return;
+    const session = s;
+    try {
+      const { results } = await analyze(cases);
+      if (session !== s || results?.length !== cases.length) return;
+      cases.forEach((entry, index) => {
+        const result = results[index];
+        if (!Number.isFinite(result?.score) || result.engine !== "Isolation Forest + Z") return;
+        entry.score = result.score;
+        entry.engine = result.engine;
+        if (entry.history.length === 1 && entry.stage === 0)
+          entry.priority = entry.score >= .9 ? "P1" : "P2";
+        entry.history.push("Verified by " + result.engine + " · " + result.score.toFixed(3));
+      });
+      save();
+      notify?.(structuredClone(s));
+    } catch { /* The existing Z-score remains visible when offline. */ }
+  }
 
   function log(text: string, level = "Info", time = Date.now()) {
     s.log.unshift({ text, level, time, read: false });
@@ -67,6 +96,7 @@ export function createPagesSession() {
     };
     if (i.stage === 5) i.history.push("Archived recovery");
     s.cases.unshift(i);
+    if (!seed) void rescore([i]);
     log(
       types[type] + " · " + uid(universe(n)) + " / " + nid(n),
       severity(i),
@@ -158,7 +188,7 @@ export function createPagesSession() {
       throw Error("Invalid selection");
     return v;
   }
-  function command(q: string) {
+  async function command(q: string) {
     const { live, worst, level, top, path, probability } = stats(s);
     const u = q.match(/(?:universe|u)[ -]?0?([1-7])/i),
       n = q.match(/node[ -]?(\d+)/i);
@@ -211,6 +241,12 @@ export function createPagesSession() {
         n: 0,
       };
     if (/isolate/i.test(q) && i) return { reply, action: 0, n: i.n };
+    if (cloud && i) {
+      try {
+        const { insight, provider } = await analyze([i], true);
+        if (insight) reply += " " + provider + " · " + insight;
+      } catch { reply += " Server analysis unavailable. Using local rules."; }
+    }
     return { reply };
   }
 
@@ -255,7 +291,10 @@ export function createPagesSession() {
     if (p === "state") return structuredClone(s);
     if (p === "ai/command") return command(String(b?.q ?? "").slice(0, 500));
     const m = s.sim;
-    if (p === "reset") reset();
+    if (p === "reset") {
+      reset();
+      void rescore(stats(s).live);
+    }
     else if (p === "read") s.log.forEach((l) => (l.read = true));
     else if (p === "simulations/start") {
       const index = number(b.index, 5),
@@ -306,6 +345,8 @@ export function createPagesSession() {
   }
 
   function subscribe(sync: (data: State) => void) {
+    notify = sync;
+    void rescore(stats(s).live.filter(i => i.engine === "Z-score"));
     const timer = window.setInterval(() => {
       const running = s.sim.phase === "Running";
       const m = s.sim;
@@ -334,7 +375,7 @@ export function createPagesSession() {
       if (running) save();
       sync(structuredClone(s));
     }, 2000);
-    return () => window.clearInterval(timer);
+    return () => { notify = undefined; window.clearInterval(timer); };
   }
 
   return { api, subscribe };

@@ -113,7 +113,7 @@ const icons = [
   Bell,
 ];
 const time = (t: number) => new Date(t).toTimeString().slice(0, 8);
-const pagesSession = import.meta.env.MODE === "pages" ? createPagesSession() : null;
+const pagesSession = ["cloud", "pages"].includes(import.meta.env.MODE) ? createPagesSession() : null;
 const socket = pagesSession ? null : io(location.port === "4689" ? { transports: ["polling"] } : {});
 async function api(p: string, b?: any) {
   if (pagesSession) return pagesSession.api(p, b);
@@ -1060,7 +1060,7 @@ function App() {
         </button>
       </div>
       <p className="pad">
-        {pagesSession ? "Browser simulation · Local progress" : "Local simulation"} · Uptime{" "}
+        {import.meta.env.MODE === "cloud" ? "Vercel inference · Local progress" : pagesSession ? "Browser simulation · Local progress" : "Local simulation"} · Uptime{" "}
         {Math.max(0, Math.round((Date.now() - s.start) / 1000))}s · Last sync{" "}
         {s.samples.at(-1)?.time} · Latest detector {s.cases[0].engine}
       </p>
