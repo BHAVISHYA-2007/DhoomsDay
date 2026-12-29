@@ -79,7 +79,3 @@ npm start
 Open [localhost:4080](http://127.0.0.1:4080). Keep this server local because it shares one session without authentication. The [developer guide](docs/local-setup.md) covers the optional Python detector, configuration and tests.
 
 ---
-
-<p align="center">
-  Built by <a href="https://github.com/BHAVISHYA-2007"><strong>Bhavishya</strong></a> and <a href="https://github.com/jatinkhandelwal662-jk"><strong>Jatin</strong></a> for Dunesday · Track 1
-</p>
